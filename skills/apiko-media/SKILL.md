@@ -71,7 +71,8 @@ If the script is not available, use plain HTTP: `POST https://api.apiko.app/v1/i
 - **Errors before submission**:
   - `HTTP 400`: a field is invalid (prompt too long, unsupported size, too many seconds of reference video). Nothing was billed; fix the request.
   - `HTTP 401` / invalid key: the key is wrong or deleted. Ask the user to check it in the APIKO console.
-  - `HTTP 503` with `model_not_found`: the model id is wrong. Check https://apiko.app/models for the exact id.
+  - `HTTP 404` with `model_not_found`: the model id is wrong or the model was retired. Nothing was billed; do not retry. Check https://apiko.app/models for the exact id.
+  - `HTTP 503`: the model exists but has no available route right now. Retry a little later.
   - Anything else: show the error message; it ends with a request id that APIKO support can look up.
 
 ## Rules
