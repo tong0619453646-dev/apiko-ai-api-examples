@@ -36,6 +36,8 @@ codex mcp add apiko --env APIKO_API_KEY=sk-... -- npx -y apiko-mcp
 mkdir -p ~/.claude/skills && cp -r skills/apiko-media ~/.claude/skills/
 ```
 
+The skill is also published to npm as [`apiko-skills`](skills/README.md), so Pi users can run `pi install npm:apiko-skills`.
+
 ## LangChain and LlamaIndex
 
 ```python

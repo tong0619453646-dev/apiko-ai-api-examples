@@ -1,0 +1,36 @@
+{
+  "name": "apiko-skills",
+  "version": "0.1.0",
+  "description": "Agent skills for APIKO (apiko.app): generate and edit images and generate videos (Nano Banana, GPT Image, Seedream, Wan 3.0, Seedance) from Pi, Claude Code and other agents that read SKILL.md.",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "agent-skills",
+    "skill",
+    "apiko",
+    "image-generation",
+    "video-generation",
+    "nano-banana",
+    "wan",
+    "seedance",
+    "claude-code"
+  ],
+  "pi": {
+    "skills": [
+      "./apiko-media"
+    ]
+  },
+  "files": [
+    "apiko-media",
+    "README.md"
+  ],
+  "homepage": "https://apiko.app/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tong0619453646-dev/apiko-ai-api-examples.git",
+    "directory": "skills"
+  },
+  "bugs": {
+    "url": "https://github.com/tong0619453646-dev/apiko-ai-api-examples/issues"
+  }
+}
