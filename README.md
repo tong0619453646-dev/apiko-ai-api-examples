@@ -41,11 +41,15 @@ The skill is also published to npm as [`apiko-skills`](skills/README.md), so Pi 
 ## LangChain and LlamaIndex
 
 ```python
+import os
+
 from langchain_openai import ChatOpenAI
 llm = ChatOpenAI(model="claude-sonnet-5-5", base_url="https://api.apiko.app/v1", api_key=os.environ["APIKO_API_KEY"])
 ```
 
 ```python
+import os
+
 from llama_index.llms.openai_like import OpenAILike
 llm = OpenAILike(model="gemini-3.5-flash", api_base="https://api.apiko.app/v1", api_key=os.environ["APIKO_API_KEY"], is_chat_model=True)
 ```

@@ -38,14 +38,14 @@ The server is published on npm as [`apiko-mcp`](https://www.npmjs.com/package/ap
 and runs with `npx -y apiko-mcp`. To run it from source instead:
 
 ```bash
-git clone <this repo> apiko-mcp
-cd apiko-mcp
+git clone https://github.com/tong0619453646-dev/apiko-ai-api-examples.git apiko-mcp
+cd apiko-mcp/mcp
 npm install
 npm run build        # writes dist/index.js
 ```
 
 and replace `npx -y apiko-mcp` below with
-`node /absolute/path/to/apiko-mcp/dist/index.js`.
+`node /absolute/path/to/apiko-mcp/mcp/dist/index.js`.
 
 ### Claude Code (CLI and desktop app)
 
