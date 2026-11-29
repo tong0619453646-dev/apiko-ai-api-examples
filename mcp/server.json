@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.tong0619453646-dev/apiko-mcp",
   "title": "APIKO",
-  "description": "Look up APIKO image and video models, quote prices, generate media and track spend.",
+  "description": "Generate images & videos via Nano Banana, Seedance, Wan, Kling, GPT Image & Seedream on APIKO.",
   "websiteUrl": "https://apiko.app/mcp",
   "repository": {
     "url": "https://github.com/tong0619453646-dev/apiko-ai-api-examples",

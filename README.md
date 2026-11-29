@@ -21,7 +21,7 @@ Any model id listed on https://apiko.app/models works, for example `gpt-6-astra`
 
 ## MCP server for Claude Code, Codex and Cursor
 
-[`mcp/`](mcp/) is the APIKO MCP server (npm package `apiko-mcp`). It lets Claude Code, Codex, Cursor, Claude Desktop and other MCP clients find image and video models, quote the cost, generate, and follow the task, all from the chat. Which clients it works with and how to add it to each: [mcp/README.md](mcp/README.md#works-with). Overview and prices: [APIKO MCP server](https://apiko.app/mcp).
+[`mcp/`](mcp/) is the APIKO MCP server (npm package `apiko-mcp`). It lets Claude Code, Codex, Cursor, Claude Desktop and other MCP clients find image and video models — including **Nano Banana 2.1 / Pro**, **GPT Image 2.5 / 2.6**, **Seedream 5.5**, **Seedance 2.0 / 2.5**, **Wan 3.0**, **Kling 4.0**, and **MiniMax H3** — quote the cost, generate, and follow the task, all from the chat. Which clients it works with and how to add it to each: [mcp/README.md](mcp/README.md#works-with). Overview and prices: [APIKO MCP server](https://apiko.app/mcp).
 
 ```bash
 claude mcp add apiko --scope user -e APIKO_API_KEY=sk-... -- npx -y apiko-mcp

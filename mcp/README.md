@@ -1,10 +1,6 @@
 # APIKO MCP server
 
-Use [APIKO](https://apiko.app) image and video models from Claude Code, Codex,
-Cursor, Claude Desktop and other MCP clients. The server runs locally over
-stdio with your own APIKO API key: the agent can look up models and request
-fields, quote a list price, generate images and videos, follow tasks, check
-what the key has spent, and upload reference images.
+Use [APIKO](https://apiko.app) image and video models — including **Nano Banana 2.1 / Pro**, **GPT Image 2.5 / 2.6**, **Seedream 5.5**, **Seedance 2.0 / 2.5**, **Wan 3.0**, **Kling 4.0**, and **MiniMax H3** — from Claude Code, Codex, Cursor, Claude Desktop and other MCP clients. The server runs locally over stdio with your own APIKO API key: the agent can look up models and request fields, quote a list price, generate images and videos, follow tasks, check what the key has spent, and upload reference images.
 
 Generation is billed to your APIKO balance at API prices. The server tells the
 agent to quote first and wait for your approval before every paid call.
