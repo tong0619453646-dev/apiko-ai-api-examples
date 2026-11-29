@@ -1,9 +1,15 @@
 // Thin client over the public APIKO endpoints. Only `/v1/*` on the data plane
 // and the public catalog on the site are used; nothing here needs admin access.
 
+import { lookup } from 'node:dns/promises';
+import { Agent, fetch as downloadFetch } from 'undici';
 import { ApikoError, defaultFetch, requestJson, type FetchLike } from './http.js';
 import type { ApikoConfig } from './config.js';
+import { parsePublicUrl, publicDownloadConnector, verifyPublicDns, type LookupAll } from './public-url.js';
 import { USER_AGENT } from './version.js';
+
+const DOWNLOAD_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const MAX_DOWNLOAD_REDIRECTS = 3;
 
 export interface ModelParameters {
   category?: string;
@@ -82,7 +88,8 @@ export class ApikoClient {
 
   constructor(
     private readonly config: Pick<ApikoConfig, 'apiKey' | 'baseUrl' | 'siteUrl'>,
-    fetchImpl?: FetchLike
+    private readonly fetchImpl?: FetchLike,
+    private readonly lookupAll: LookupAll = lookup
   ) {
     this.fetchPromise = fetchImpl ? Promise.resolve(fetchImpl) : defaultFetch();
   }
@@ -160,27 +167,80 @@ export class ApikoClient {
 
   /** Download a public image for re-upload (no APIKO credentials are sent). */
   async downloadPublic(url: string, maxBytes: number): Promise<{ bytes: Uint8Array; contentType: string | null }> {
-    const fetchImpl = await this.fetchPromise;
+    const dispatcher = new Agent({ connect: publicDownloadConnector(this.lookupAll) });
+    const fetchImpl = this.fetchImpl ?? ((input: string, init?: RequestInit) =>
+      downloadFetch(input, { ...init as object, dispatcher }) as unknown as Promise<Response>);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 60_000);
     try {
-      const response = await fetchImpl(url, {
-        headers: { 'User-Agent': USER_AGENT, Accept: 'image/*' },
-        signal: controller.signal,
-        redirect: 'follow',
-      });
-      if (!response.ok) throw new ApikoError(`Downloading ${new URL(url).host} failed: HTTP ${response.status}`, response.status);
-      const declared = Number(response.headers.get('content-length') ?? '0');
-      if (declared > maxBytes) throw new ApikoError(`Image is larger than ${maxBytes / 1024 / 1024} MB`, 413);
-      const buffer = new Uint8Array(await response.arrayBuffer());
-      if (buffer.byteLength > maxBytes) throw new ApikoError(`Image is larger than ${maxBytes / 1024 / 1024} MB`, 413);
-      return { bytes: buffer, contentType: response.headers.get('content-type') };
+      let target = parsePublicUrl(url);
+      for (let redirects = 0; ; redirects++) {
+        await verifyPublicDns(target, this.lookupAll);
+        controller.signal.throwIfAborted();
+        const response = await fetchImpl(target.toString(), {
+          headers: { 'User-Agent': USER_AGENT, Accept: 'image/*' },
+          signal: controller.signal,
+          redirect: 'manual',
+        });
+        if (DOWNLOAD_REDIRECT_STATUSES.has(response.status)) {
+          await response.body?.cancel().catch(() => {});
+          const location = response.headers.get('location');
+          if (!location) throw new ApikoError('Download redirect is missing a Location header.', response.status);
+          if (redirects >= MAX_DOWNLOAD_REDIRECTS) {
+            throw new ApikoError(`Download exceeded ${MAX_DOWNLOAD_REDIRECTS} redirects.`, response.status);
+          }
+          target = parsePublicUrl(location, target);
+          continue;
+        }
+        if (!response.ok) {
+          await response.body?.cancel().catch(() => {});
+          throw new ApikoError(`Downloading ${target.host} failed: HTTP ${response.status}`, response.status);
+        }
+        const bytes = await readDownload(response, maxBytes);
+        return { bytes, contentType: response.headers.get('content-type') };
+      }
     } catch (error) {
       if (error instanceof ApikoError) throw error;
       const reason = controller.signal.aborted ? 'timed out' : error instanceof Error ? error.message : String(error);
       throw new ApikoError(`Downloading ${url} failed: ${reason}`, null);
     } finally {
       clearTimeout(timer);
+      await dispatcher.destroy();
     }
   }
+}
+
+async function readDownload(response: Response, maxBytes: number): Promise<Uint8Array> {
+  const tooLarge = () => new ApikoError(`Image is larger than ${maxBytes / 1024 / 1024} MB`, 413);
+  if (Number(response.headers.get('content-length')) > maxBytes) {
+    await response.body?.cancel().catch(() => {});
+    throw tooLarge();
+  }
+  if (!response.body) return new Uint8Array();
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        void reader.cancel().catch(() => {});
+        throw tooLarge();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }

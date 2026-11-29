@@ -7,6 +7,7 @@ import { ApikoClient } from './client.js';
 import { Catalog } from './catalog.js';
 import type { ApikoConfig } from './config.js';
 import type { FetchLike } from './http.js';
+import type { LookupAll } from './public-url.js';
 import { buildTools, type ToolDefinition } from './tools.js';
 import { VERSION } from './version.js';
 
@@ -17,13 +18,14 @@ Rules: never guess model ids or fields; send only input_schema fields. generate_
 export interface CreateServerOptions {
   config: ApikoConfig;
   fetchImpl?: FetchLike;
+  lookupAll?: LookupAll;
   /** Test hooks for polling. */
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
 }
 
 export function createApikoTools(options: CreateServerOptions): ToolDefinition[] {
-  const client = new ApikoClient(options.config, options.fetchImpl);
+  const client = new ApikoClient(options.config, options.fetchImpl, options.lookupAll);
   const catalog = new Catalog(client, options.now);
   const tools = buildTools({ client, catalog, config: options.config, sleep: options.sleep, now: options.now });
   return options.config.readOnly ? tools.filter((tool) => !tool.writes) : tools;

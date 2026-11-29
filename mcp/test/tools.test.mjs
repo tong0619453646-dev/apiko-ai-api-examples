@@ -39,6 +39,7 @@ async function connect({ readOnly = false, apiKey = TEST_KEY } = {}) {
   const server = createApikoServer({
     config: { apiKey, baseUrl: mock.origin, siteUrl: mock.origin, readOnly },
     fetchImpl: mappedFetch,
+    lookupAll: async () => [{ address: '93.184.216.34', family: 4 }],
     sleep: async (ms) => {
       clock.t += ms;
     },

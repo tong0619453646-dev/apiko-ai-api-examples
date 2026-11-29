@@ -10,8 +10,11 @@ import type { Catalog, CatalogEntry } from './catalog.js';
 import type { ApikoConfig } from './config.js';
 import { ApikoError } from './http.js';
 import { estimateCost, priceSummary, round6, usd, type CostEstimate } from './pricing.js';
+import { parsePublicUrl } from './public-url.js';
 import { MAX_WAIT_SECONDS, pollTask, resultUrls, taskView, type TaskView } from './tasks.js';
 import { validateInput } from './validate.js';
+
+export { isPrivateHost } from './public-url.js';
 
 export interface ToolResult {
   [key: string]: unknown;
@@ -614,19 +617,6 @@ export function sniffImageType(bytes: Uint8Array): string | null {
   return null;
 }
 
-/** Literal private / loopback hosts are refused so a prompt cannot publish internal images. */
-export function isPrivateHost(hostname: string): boolean {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal')) return true;
-  const v4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  if (h.includes(':')) return h === '::1' || h === '::' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80') || h.startsWith('::ffff:');
-  return false;
-}
-
 async function upload(deps: ToolDeps, args: Record<string, unknown>): Promise<ToolResult> {
   const path = args.path as string | undefined;
   const url = args.url as string | undefined;
@@ -649,18 +639,9 @@ async function upload(deps: ToolDeps, args: Record<string, unknown>): Promise<To
     bytes = new Uint8Array(await readFile(full));
     source = full;
   } else {
-    let parsed: URL;
-    try {
-      parsed = new URL(url!);
-    } catch {
-      return fail('url is not a valid URL.');
-    }
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return fail('Only http(s) URLs can be copied.');
-    if (parsed.username || parsed.password) return fail('URLs with embedded credentials are refused.');
-    if (isPrivateHost(parsed.hostname)) return fail('Private, loopback and local-network hosts are refused; give a public URL or a local file path.');
-    const downloaded = await deps.client.downloadPublic(parsed.toString(), UPLOAD_MAX_BYTES);
+    source = parsePublicUrl(url!).toString();
+    const downloaded = await deps.client.downloadPublic(source, UPLOAD_MAX_BYTES);
     bytes = downloaded.bytes;
-    source = parsed.toString();
   }
   const contentType = sniffImageType(bytes);
   if (!contentType) return fail('Not a JPEG, PNG or WebP image (checked by file content).');

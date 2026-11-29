@@ -122,7 +122,7 @@ model lookup, quotes, task checks and the key's usage still work.
 | `APIKO_MCP_READ_ONLY` | off | `1` hides `generate_image`, `generate_video` and `upload_image`. |
 | `APIKO_BASE_URL` | `https://api.apiko.app` | API base URL. |
 | `APIKO_SITE_URL` | `https://apiko.app` | Where the public price catalog is read from. |
-| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | unset | Used only when set. Node's built-in fetch ignores them, so the server switches to a proxy-aware client when they are present. |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | unset | API requests use a proxy-aware client when set. Public reference downloads connect directly, validating and pinning the destination IP on each connection to prevent DNS rebinding. |
 
 ## Tools
 

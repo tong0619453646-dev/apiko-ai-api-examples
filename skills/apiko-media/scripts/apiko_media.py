@@ -33,9 +33,16 @@ class ApiError(Exception):
     pass
 
 
+def can_send_api_key(base):
+    return bool(base.netloc) and (
+        base.scheme == "https"
+        or (base.scheme == "http" and base.hostname in ("127.0.0.1", "localhost"))
+    )
+
+
 def api_key():
     base = urllib.parse.urlsplit(API_BASE)
-    if base.scheme != "https" and base.hostname not in ("127.0.0.1", "localhost"):
+    if not can_send_api_key(base):
         raise ApiError(f"Refusing to send the API key to a non-HTTPS base URL: {API_BASE}")
     key = os.environ.get("APIKO_API_KEY", "").strip()
     if not key:
@@ -45,6 +52,22 @@ def api_key():
 
 def is_api_host(url):
     return urllib.parse.urlsplit(url).netloc == urllib.parse.urlsplit(API_BASE).netloc
+
+
+def is_api_origin(url):
+    base = urllib.parse.urlsplit(API_BASE)
+    target = urllib.parse.urlsplit(url)
+    return can_send_api_key(base) and (target.scheme, target.netloc) == (base.scheme, base.netloc)
+
+
+class DownloadRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(req.full_url).scheme == "https" and urllib.parse.urlsplit(newurl).scheme == "http":
+            raise urllib.error.HTTPError(req.full_url, code, "Refusing HTTPS-to-HTTP download redirect", headers, fp)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and not is_api_origin(redirected.full_url):
+            redirected.remove_header("Authorization")
+        return redirected
 
 
 def request(method, url, body=None, content_type="application/json", timeout=120):
@@ -124,10 +147,11 @@ def poll(task_id, interval, timeout):
 
 def save(url, out):
     headers = {"User-Agent": USER_AGENT}
-    if is_api_host(url):
+    if is_api_origin(url):
         headers["Authorization"] = "Bearer " + api_key()
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=300) as resp:
+    opener = urllib.request.build_opener(DownloadRedirectHandler())
+    with opener.open(req, timeout=300) as resp:
         ctype = resp.headers.get("Content-Type", "")
         if not out:
             ext = mimetypes.guess_extension(ctype.split(";")[0].strip()) or ".bin"
